@@ -1,4 +1,5 @@
 import Image from "next/image";
+import InstallHint from "./InstallHint";
 import LandingHeader from "./LandingHeader";
 import { CONTACT_PHONE_DISPLAY, CONTACT_TEL_URL, CONTACT_WHATSAPP_URL, SITE_URL } from "@/lib/site";
 
@@ -318,6 +319,7 @@ export default function Landing() {
       </main>
 
       <footer className="px-4 py-6 text-center text-sm text-ink/70">
+        <InstallHint className="mx-auto mb-4 max-w-sm text-left" />
         <p>FullShelf · Made in Ghana · Prices in GH₵</p>
       </footer>
     </div>

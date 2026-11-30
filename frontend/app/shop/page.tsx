@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
 import { DEVICE_TOKEN_KEY } from "@/lib/deviceToken";
+import InstallHint from "../_components/InstallHint";
 import SalesScreen from "./SalesScreen";
 
 const STAFF_SESSION_KEY = "fullshelf_staff_session";
@@ -210,8 +211,13 @@ function PairingForm({
         <h1 className="text-xl font-semibold text-ink">
           Pair this device
         </h1>
+        <InstallHint />
         <p className="text-sm text-ink/70">
           Enter the code the shop owner generated.
+        </p>
+        <p className="text-sm text-ink/70">
+          Adding FullShelf to the home screen? Do that first, then pair from
+          the app. A home-screen app keeps its own pairing.
         </p>
         <input
           className="rounded border border-ink/20 bg-bg px-3 py-2 text-center text-lg tracking-widest uppercase"

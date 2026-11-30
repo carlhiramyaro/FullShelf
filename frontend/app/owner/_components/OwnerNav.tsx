@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import InstallHint from "../../_components/InstallHint";
 import SignOut from "../../_components/SignOut";
 
 // Same links and order the old top row had. `exact` links only match their own
@@ -125,6 +126,7 @@ export default function OwnerNav() {
         </nav>
 
         <div className="shrink-0 border-t border-secondary/20 py-2">
+          <InstallHint className="mx-3 mb-2" />
           <SignOut className={`${rowClass} w-full border-transparent text-left text-secondary hover:text-primary`} />
         </div>
       </aside>
