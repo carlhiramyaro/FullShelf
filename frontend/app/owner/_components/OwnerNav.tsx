@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import BrandMark from "../../_components/BrandMark";
 import InstallHint from "../../_components/InstallHint";
 import SignOut from "../../_components/SignOut";
 
@@ -72,7 +73,10 @@ export default function OwnerNav() {
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <span className="text-lg font-semibold">FullShelf</span>
+        <span className="flex items-center gap-2 text-lg font-semibold">
+          <BrandMark tone="white" />
+          FullShelf
+        </span>
       </header>
 
       {open && (
@@ -90,7 +94,10 @@ export default function OwnerNav() {
         }`}
       >
         <div className="flex h-14 shrink-0 items-center justify-between px-4">
-          <span className="text-lg font-semibold text-primary">FullShelf</span>
+          <span className="flex items-center gap-2 text-lg font-semibold text-primary">
+            <BrandMark />
+            FullShelf
+          </span>
           <button
             ref={closeButton}
             type="button"
