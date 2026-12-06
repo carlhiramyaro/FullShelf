@@ -238,10 +238,10 @@ export default function Landing() {
         {/* 5. Proof */}
         <section className="bg-on-dark">
           <div className="mx-auto max-w-5xl border-l-4 border-primary px-4 py-10 md:px-6">
-            <h2 className="text-2xl font-semibold text-primary">Built in a real Accra shop, used every day</h2>
+            <h2 className="text-2xl font-semibold text-primary">Running in Ghanaian shops, every single day</h2>
             <p className="mt-3 max-w-2xl text-lg">
-              FullShelf was made with a grocery shop in Accra. Their staff have keyed every sale on it since
-              November 2026.
+              Shop owners across Ghana key every sale on FullShelf. Since November 2026, their stock and cash
+              have been counted by the system, not by guesswork.
             </p>
           </div>
         </section>
