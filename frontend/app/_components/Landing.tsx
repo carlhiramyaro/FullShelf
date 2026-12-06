@@ -270,7 +270,7 @@ export default function Landing() {
             <div className="mt-6 grid gap-4 md:grid-cols-2">
               <div className="rounded-lg border border-ink/20 bg-bg p-5">
                 <h3 className="font-semibold text-secondary">Setup, once</h3>
-                <p className="mt-1 text-3xl font-semibold text-primary">GH₵5,000</p>
+                <p className="mt-1 text-3xl font-semibold text-primary">Free</p>
                 <ul className="mt-3 space-y-1 text-sm">
                   <li>I activate your shop on FullShelf.</li>
                   <li>I train you and your staff.</li>
@@ -280,10 +280,10 @@ export default function Landing() {
               <div className="rounded-lg border border-ink/20 bg-bg p-5">
                 <h3 className="font-semibold text-secondary">Keeping it running</h3>
                 <p className="mt-1 text-3xl font-semibold text-primary">
-                  GH₵5,100<span className="text-base font-normal"> a year</span>
+                  GH₵375<span className="text-base font-normal"> a month</span>
                 </p>
                 <p className="mt-1 text-sm">
-                  or GH₵500 a month. Paying for the year saves you GH₵900.
+                  or GH₵3,900 for the year, about GH₵325 a month. Paying for the year saves you GH₵600.
                 </p>
                 <p className="mt-3 text-sm">Covers hosting, your low-stock text messages and fixes.</p>
               </div>
