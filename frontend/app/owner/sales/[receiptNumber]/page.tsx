@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
+import { backLink } from "@/lib/receiptLink";
 import VoidSaleForm from "./VoidSaleForm";
 
 type SaleLineDetail = {
@@ -38,16 +39,19 @@ async function fetchSale(receiptNumber: string): Promise<SaleDetail> {
 
 export default async function OwnerSaleDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ receiptNumber: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { receiptNumber } = await params;
   const sale = await fetchSale(receiptNumber);
+  const back = backLink(await searchParams);
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link href="/owner/sales" className="mb-4 inline-block text-sm text-primary hover:underline">
-        ← Back
+      <Link href={back.href} className="mb-4 inline-block text-sm text-primary hover:underline">
+        ← {back.label}
       </Link>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-ink">Receipt #{sale.receiptNumber}</h1>

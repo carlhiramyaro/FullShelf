@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
 import { formatCash } from "@/lib/format";
+import { receiptHref } from "@/lib/receiptLink";
 import StatTile from "../../../_components/StatTile";
 
 type Row = {
@@ -130,7 +131,17 @@ function PriceChangeText({ row }: { row: Row }) {
   );
 }
 
-function HistoryRow({ row, unit }: { row: Row; unit: string }) {
+function HistoryRow({
+  row,
+  unit,
+  productId,
+  search,
+}: {
+  row: Row;
+  unit: string;
+  productId: number;
+  search: Search;
+}) {
   const isPrice = row.kind === "PRICE_CHANGE";
   // Void is "something's wrong", so red, but always with its label and a ⚠, never colour alone.
   const isVoid = row.type === "VOID";
@@ -144,7 +155,7 @@ function HistoryRow({ row, unit }: { row: Row; unit: string }) {
           </span>
           {row.receiptNumber !== null && (
             <Link
-              href={`/owner/sales/${row.receiptNumber}`}
+              href={receiptHref(row.receiptNumber, { ...search, back: "history", product: productId })}
               className="ml-2 text-sm text-secondary underline hover:text-primary"
             >
               Receipt #{row.receiptNumber}
@@ -300,7 +311,7 @@ export default async function ProductHistoryPage({
       ) : (
         <ul className="flex flex-col gap-2">
           {result.rows.map((row) => (
-            <HistoryRow key={`${row.kind}-${row.id}`} row={row} unit={unit} />
+            <HistoryRow key={`${row.kind}-${row.id}`} row={row} unit={unit} productId={product.id} search={search} />
           ))}
         </ul>
       )}

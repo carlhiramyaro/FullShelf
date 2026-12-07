@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
 import { formatCash } from "@/lib/format";
+import { receiptHref } from "@/lib/receiptLink";
 import StatTile from "../_components/StatTile";
 
 type DaySale = {
@@ -107,7 +108,7 @@ export default async function DayClosePage({
           {dayClose.sales.map((sale) => (
             <li key={sale.receiptNumber}>
               <Link
-                href={`/owner/sales/${sale.receiptNumber}`}
+                href={receiptHref(sale.receiptNumber, { back: "day-close", date: pickedDate })}
                 className="flex items-center justify-between rounded-lg border border-ink/10 p-3 hover:bg-secondary/10"
               >
                 <span>
