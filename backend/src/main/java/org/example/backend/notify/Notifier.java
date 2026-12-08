@@ -9,8 +9,11 @@ import org.example.backend.shop.Shop;
  * message: alerts go to the owner of the shop whose stock crossed, and only
  * that one. How that owner's phone number is resolved is left to whichever
  * implementation actually sends something.
+ *
+ * Never throws. Returns false when the message did not go, for callers that want
+ * to try again (the expiry job); the low-stock alert ignores it.
  */
 public interface Notifier {
 
-    void send(Shop shop, String message);
+    boolean send(Shop shop, String message);
 }

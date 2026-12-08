@@ -47,12 +47,21 @@ public class ProductManagementService {
     @Transactional
     public Product createProduct(String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
                                   BigDecimal cartonWeight, BigDecimal costPrice, User changedBy) {
+        return createProduct(name, unit, price, alertLevel, cartonWeight, costPrice, changedBy, null);
+    }
+
+    @Transactional
+    public Product createProduct(String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
+                                  BigDecimal cartonWeight, BigDecimal costPrice, User changedBy,
+                                  ExpirySettings expiry) {
         validate(name, unit, price, alertLevel, cartonWeight);
+        validate(expiry);
         if (productRepository.existsByShopAndNameIgnoreCase(currentShop.get(), name)) {
             throw new IllegalArgumentException("A product named \"" + name + "\" already exists");
         }
         Product product = new Product(currentShop.get(), name, unit, price, alertLevel);
         product.setCartonWeight(cartonWeight);
+        apply(product, expiry);
         Product saved = productRepository.save(product);
         // A new product has no sales yet, so the first-cost fill finds nothing.
         productCostService.applyCost(saved, costPrice);
@@ -76,7 +85,16 @@ public class ProductManagementService {
     @Transactional
     public Product updateProduct(Long id, String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
                                   BigDecimal cartonWeight, BigDecimal costPrice, User changedBy) {
+        return updateProduct(id, name, unit, price, alertLevel, cartonWeight, costPrice, changedBy, null);
+    }
+
+    /** A null {@code expiry} leaves both settings alone; null fields inside it clear them. */
+    @Transactional
+    public Product updateProduct(Long id, String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
+                                  BigDecimal cartonWeight, BigDecimal costPrice, User changedBy,
+                                  ExpirySettings expiry) {
         validate(name, unit, price, alertLevel, cartonWeight);
+        validate(expiry);
         Product product = getProduct(id);
         if (productRepository.existsByShopAndNameIgnoreCaseAndIdNot(currentShop.get(), name, id)) {
             throw new IllegalArgumentException("A product named \"" + name + "\" already exists");
@@ -86,6 +104,7 @@ public class ProductManagementService {
         product.setPrice(price);
         product.setAlertLevel(alertLevel);
         product.setCartonWeight(cartonWeight);
+        apply(product, expiry);
         productCostService.applyCost(product, costPrice);
         priceHistoryService.recordIfChanged(product, changedBy);
         return product;
@@ -103,6 +122,28 @@ public class ProductManagementService {
     private Product getProduct(Long id) {
         return productRepository.findByIdAndShop(id, currentShop.get())
                 .orElseThrow(() -> new IllegalArgumentException("No product " + id));
+    }
+
+    private void apply(Product product, ExpirySettings expiry) {
+        if (expiry != null) {
+            product.setShelfLifeDays(expiry.shelfLifeDays());
+            product.setExpiryWarningDays(expiry.warningDays());
+        }
+    }
+
+    private void validate(ExpirySettings expiry) {
+        if (expiry == null) {
+            return;
+        }
+        if (expiry.shelfLifeDays() != null && (expiry.shelfLifeDays() < 1 || expiry.shelfLifeDays() > 3650)) {
+            throw new IllegalArgumentException("Shelf life must be between 1 and 3650 days");
+        }
+        if (expiry.warningDays() != null && (expiry.warningDays() < 1 || expiry.warningDays() > 365)) {
+            throw new IllegalArgumentException("Warning days must be between 1 and 365");
+        }
+    }
+
+    public record ExpirySettings(Integer shelfLifeDays, Integer warningDays) {
     }
 
     private void validate(String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,

@@ -46,7 +46,8 @@ public class ReceiveStockController {
         // SecurityConfig already guarantees this JWT resolved to an OWNER user.
         User owner = userRepository.findByClerkUserId(jwt.getSubject()).orElseThrow();
         ReceiveStockService.ReceiveResult result = receiveStockService.receive(
-                request.productId(), request.cartonCount(), request.actualQuantity(), request.costPerUnit(), owner);
+                request.productId(), request.cartonCount(), request.actualQuantity(), request.costPerUnit(),
+                request.expiryDate(), owner);
         return ReceiveResponse.from(result);
     }
 
@@ -59,15 +60,17 @@ public class ReceiveStockController {
     }
 
     public record ReceiveStockRequest(Long productId, Integer cartonCount, BigDecimal actualQuantity,
-                                       BigDecimal costPerUnit) {
+                                       BigDecimal costPerUnit, java.time.LocalDate expiryDate) {
     }
 
     public record ProductReceiveResponse(Long productId, String name, String unit, BigDecimal cartonWeight,
-                                          BigDecimal currentBalance, BigDecimal costPrice) {
+                                          BigDecimal currentBalance, BigDecimal costPrice,
+                                          Integer shelfLifeDays) {
         static ProductReceiveResponse from(ReceiveStockService.ProductReceiveStatus status) {
             Product product = status.product();
             return new ProductReceiveResponse(product.getId(), product.getName(), product.getUnit().name(),
-                    product.getCartonWeight(), status.currentBalance(), product.getCostPrice());
+                    product.getCartonWeight(), status.currentBalance(), product.getCostPrice(),
+                    product.getShelfLifeDays());
         }
     }
 

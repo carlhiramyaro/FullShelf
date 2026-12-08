@@ -158,9 +158,10 @@ class StockCrossingIntegrationTest {
         final List<Shop> shops = new ArrayList<>();
 
         @Override
-        public void send(Shop shop, String message) {
+        public boolean send(Shop shop, String message) {
             shops.add(shop);
             messages.add(message);
+            return true;
         }
     }
 }

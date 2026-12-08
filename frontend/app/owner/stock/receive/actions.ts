@@ -22,6 +22,8 @@ export async function receiveStockAction(
   const actualQuantityRaw = String(formData.get("actualQuantity") ?? "").trim();
   const costRaw = String(formData.get("costPerUnit") ?? "").trim();
 
+  const expiryDate = String(formData.get("expiryDate") ?? "");
+
   if (!productId || actualQuantityRaw === "") {
     return { error: "Pick a product and enter the actual quantity received" };
   }
@@ -40,6 +42,7 @@ export async function receiveStockAction(
       actualQuantity: Number(actualQuantityRaw),
       // Blank is null: the product's cost is left as it is.
       costPerUnit: costRaw === "" ? null : Number(costRaw),
+      expiryDate: expiryDate === "" ? null : expiryDate,
     }),
   });
 
@@ -50,6 +53,7 @@ export async function receiveStockAction(
 
   const result = await res.json();
   revalidatePath("/owner/stock/receive");
+  revalidatePath("/owner/expiry");
   return {
     result: {
       actualQuantity: result.actualQuantity,

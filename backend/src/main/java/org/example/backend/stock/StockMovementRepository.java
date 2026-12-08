@@ -63,4 +63,14 @@ public interface StockMovementRepository extends JpaRepository<StockMovement, Lo
             + "and m.createdAt >= :from and m.createdAt < :to and m.unitCost is null")
     long countUncostedWriteOffsBetween(@Param("shop") Shop shop, @Param("from") java.time.Instant from,
                                        @Param("to") java.time.Instant to);
+
+    // The whole ledger of some products, oldest first, for the expiry estimate:
+    // [productId, id, quantity, type, createdAt, reversedMovementId].
+    @org.springframework.data.jpa.repository.Query(
+            "select m.product.id, m.id, m.quantity, m.type, m.createdAt, r.id from StockMovement m "
+            + "left join m.reversedMovement r where m.shop = :shop and m.product.id in :productIds "
+            + "order by m.createdAt, m.id")
+    java.util.List<Object[]> findLedger(
+            @org.springframework.data.repository.query.Param("shop") org.example.backend.shop.Shop shop,
+            @org.springframework.data.repository.query.Param("productIds") java.util.Collection<Long> productIds);
 }

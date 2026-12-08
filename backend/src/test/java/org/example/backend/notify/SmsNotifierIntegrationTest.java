@@ -101,7 +101,7 @@ class SmsNotifierIntegrationTest {
     void doesNothingWhenOwnerHasNoPhoneNumberSetYet() {
         userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
 
-        smsNotifier.send(TestShops.ONE, "Chicken is at 5.00 KG (alert level 10.00)");
+        assertThat(smsNotifier.send(TestShops.ONE, "Chicken is at 5.00 KG (alert level 10.00)")).isFalse();
 
         assertThat(smsGateway.sent).isEmpty();
     }
@@ -113,8 +113,10 @@ class SmsNotifierIntegrationTest {
         userRepository.save(owner);
         smsGateway.failNext = true;
 
-        assertThatCode(() -> smsNotifier.send(TestShops.ONE, "Chicken is at 5.00 KG (alert level 10.00)"))
-                .doesNotThrowAnyException();
+        assertThatCode(() -> assertThat(smsNotifier.send(TestShops.ONE, "Chicken is at 5.00 KG (alert level 10.00)"))
+                .isFalse()).doesNotThrowAnyException();
+        // The next one goes, and says so.
+        assertThat(smsNotifier.send(TestShops.ONE, "Chicken is at 5.00 KG (alert level 10.00)")).isTrue();
     }
 
     @TestConfiguration

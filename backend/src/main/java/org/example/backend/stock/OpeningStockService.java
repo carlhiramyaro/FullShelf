@@ -1,5 +1,6 @@
 package org.example.backend.stock;
 
+import org.example.backend.expiry.ExpiryService;
 import org.example.backend.product.Product;
 import org.example.backend.product.ProductRepository;
 import org.example.backend.shop.CurrentShop;
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -31,10 +33,14 @@ public class OpeningStockService {
     private final StockBalanceService stockBalanceService;
     private final CurrentShop currentShop;
 
+    private final ExpiryService expiryService;
+
     public OpeningStockService(ProductRepository productRepository,
                                 StockMovementService stockMovementService,
                                 StockBalanceService stockBalanceService,
-                                CurrentShop currentShop) {
+                                CurrentShop currentShop,
+                                ExpiryService expiryService) {
+        this.expiryService = expiryService;
         this.productRepository = productRepository;
         this.stockMovementService = stockMovementService;
         this.stockBalanceService = stockBalanceService;
@@ -53,6 +59,13 @@ public class OpeningStockService {
 
     @Transactional
     public void recordOpeningBalances(Map<Long, BigDecimal> quantitiesByProductId, User owner) {
+        recordOpeningBalances(quantitiesByProductId, Map.of(), owner);
+    }
+
+    /** {@code expiryByProductId} holds a date for the lines that have one. */
+    @Transactional
+    public void recordOpeningBalances(Map<Long, BigDecimal> quantitiesByProductId,
+                                      Map<Long, LocalDate> expiryByProductId, User owner) {
         Map<Long, Product> products = quantitiesByProductId.keySet().stream()
                 .collect(Collectors.toMap(id -> id, this::getProduct));
 
@@ -68,11 +81,20 @@ public class OpeningStockService {
                 throw new IllegalArgumentException("Opening stock has already been set for \"" + product.getName()
                         + "\" — use Reverse entry to correct it");
             }
+            if (expiryByProductId.containsKey(productId) && quantity.signum() == 0) {
+                throw new IllegalArgumentException(
+                        "\"" + product.getName() + "\" has an expiry date but no stock");
+            }
         });
 
-        quantitiesByProductId.forEach((productId, quantity) ->
-                stockMovementService.record(products.get(productId), quantity, StockMovementType.OPENING, owner,
-                        null, null));
+        quantitiesByProductId.forEach((productId, quantity) -> {
+            StockMovement movement = stockMovementService.record(
+                    products.get(productId), quantity, StockMovementType.OPENING, owner, null, null);
+            LocalDate expiryDate = expiryByProductId.get(productId);
+            if (expiryDate != null) {
+                expiryService.addForMovement(movement, expiryDate, owner);
+            }
+        });
     }
 
     /** Products in the caller's shop that still have an OPENING row with no reversal pointing at it. */

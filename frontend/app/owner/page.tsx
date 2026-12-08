@@ -1,6 +1,9 @@
 import { auth } from "@clerk/nextjs/server";
+import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
+import { aboutLeft, ExpiryBatch, formatDate, whenText } from "@/lib/expiry";
 import { formatCash } from "@/lib/format";
+import ExpiryBadge from "./_components/ExpiryBadge";
 import StatTile from "./_components/StatTile";
 
 type StockLevel = {
@@ -28,6 +31,7 @@ type DashboardSummary = {
   grossProfitToday: number | null;
   costedLinesToday: number;
   totalLinesToday: number;
+  expiring: ExpiryBatch[];
 };
 
 async function fetchDashboard(): Promise<DashboardSummary> {
@@ -102,6 +106,33 @@ export default async function DashboardPage() {
             {summary.negativeStock.map((level) => (
               <li key={level.productId} className="text-sm text-on-dark">
                 {level.name}: {level.currentBalance} {unitLabel(level.unit)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {summary.expiring.length > 0 && (
+        <div className="mb-6">
+          <h2 className="mb-3 text-sm font-medium text-ink/70">
+            Expiry dates ·{" "}
+            <Link href="/owner/expiry" className="underline">
+              View all
+            </Link>
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {summary.expiring.map((batch) => (
+              <li
+                key={batch.id}
+                className="flex items-center justify-between gap-3 rounded-lg border border-ink/10 p-3"
+              >
+                <span>
+                  <span className="font-medium text-ink">{batch.productName}</span>{" "}
+                  <span className="text-xs text-ink/60">
+                    {aboutLeft(batch)} · {formatDate(batch.expiryDate)} ({whenText(batch)})
+                  </span>
+                </span>
+                <ExpiryBadge status={batch.status} />
               </li>
             ))}
           </ul>

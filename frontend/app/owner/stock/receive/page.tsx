@@ -9,6 +9,7 @@ type ProductReceiveStatus = {
   cartonWeight: number | null;
   currentBalance: number;
   costPrice: number | null;
+  shelfLifeDays: number | null;
 };
 
 async function fetchProducts(): Promise<ProductReceiveStatus[]> {
@@ -26,6 +27,8 @@ async function fetchProducts(): Promise<ProductReceiveStatus[]> {
 
 export default async function ReceiveStockPage() {
   const products = await fetchProducts();
+  // Same "server clock = Accra" simplification as Day close (UTC, no DST).
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -36,7 +39,7 @@ export default async function ReceiveStockPage() {
       </p>
 
       {products.length > 0 ? (
-        <ReceiveStockForm products={products} />
+        <ReceiveStockForm products={products} today={today} />
       ) : (
         <p className="text-sm text-ink/50">No active products yet.</p>
       )}

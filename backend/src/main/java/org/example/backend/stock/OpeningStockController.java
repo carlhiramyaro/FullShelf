@@ -47,6 +47,8 @@ public class OpeningStockController {
         User owner = userRepository.findByClerkUserId(jwt.getSubject()).orElseThrow();
         openingStockService.recordOpeningBalances(
                 request.entries().stream().collect(Collectors.toMap(Entry::productId, Entry::quantity)),
+                request.entries().stream().filter(entry -> entry.expiryDate() != null)
+                        .collect(Collectors.toMap(Entry::productId, Entry::expiryDate)),
                 owner);
     }
 
@@ -58,7 +60,7 @@ public class OpeningStockController {
                 : "That opening stock entry could not be saved");
     }
 
-    public record Entry(Long productId, BigDecimal quantity) {
+    public record Entry(Long productId, BigDecimal quantity, java.time.LocalDate expiryDate) {
     }
 
     public record OpeningStockRequest(List<Entry> entries) {

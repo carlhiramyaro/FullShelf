@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { API_BASE_URL } from "@/lib/api";
 import { ProductSearch, SearchMatch } from "../_components/ProductSearch";
-import { setOpeningStockAction } from "./actions";
+import OpeningStockForm from "./OpeningStockForm";
 
 type ProductOpeningStatus = {
   productId: number;
@@ -34,40 +34,43 @@ export default async function OpeningStockPage() {
       <h1 className="mb-2 text-2xl font-semibold text-ink">Opening stock</h1>
       <p className="mb-6 text-sm text-ink/60">
         One-time starting balance per product, keyed from a real count on the day. Fill in
-        whichever products you&apos;ve counted so far — the rest can wait until next time.
+        whichever products you&apos;ve counted so far — the rest can wait until next time. An
+        expiry date is optional.
       </p>
 
       <ProductSearch>
       {unset.length > 0 && (
-        <form
-          action={setOpeningStockAction}
-          className="mb-8 flex flex-col gap-3 rounded-lg border border-ink/10 p-4"
-        >
+        <OpeningStockForm>
           {unset.map((product) => (
             <SearchMatch key={product.productId} name={product.name}>
-            <label className="flex items-center justify-between gap-3 text-sm text-ink/70">
-              <span>
+            <div className="flex flex-wrap items-end justify-between gap-2 text-sm text-ink/70">
+              <span className="self-center">
                 {product.name}{" "}
                 <span className="text-ink/40">({product.unit === "KG" ? "kg" : "units"})</span>
               </span>
-              <input
-                name={`qty-${product.productId}`}
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="not counted yet"
-                className="w-32 rounded border border-ink/20 bg-bg px-2 py-1"
-              />
-            </label>
+              <span className="flex flex-wrap items-end gap-2">
+                <input
+                  name={`qty-${product.productId}`}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  placeholder="not counted yet"
+                  aria-label={`Opening quantity of ${product.name}`}
+                  className="w-32 rounded border border-ink/20 bg-bg px-2 py-1"
+                />
+                <label className="flex flex-col text-xs text-ink/60">
+                  Expires (optional)
+                  <input
+                    name={`exp-${product.productId}`}
+                    type="date"
+                    className="w-40 rounded border border-ink/20 bg-bg px-2 py-1 text-sm"
+                  />
+                </label>
+              </span>
+            </div>
             </SearchMatch>
           ))}
-          <button
-            type="submit"
-            className="mt-2 self-start rounded bg-primary px-4 py-1.5 text-sm text-on-dark"
-          >
-            Save opening stock
-          </button>
-        </form>
+        </OpeningStockForm>
       )}
 
       {set.length > 0 && (

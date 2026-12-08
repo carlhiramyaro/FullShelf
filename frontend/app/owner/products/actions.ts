@@ -42,6 +42,9 @@ function productBody(formData: FormData) {
     cartonWeight: cartonWeight ? Number(cartonWeight) : null,
     // Blank is sent as null, which the backend reads as "leave the cost as it is".
     costPrice: costPrice === "" ? null : Number(costPrice),
+    // Blank clears these two.
+    shelfLifeDays: formData.get("shelfLifeDays") ? Number(formData.get("shelfLifeDays")) : null,
+    expiryWarningDays: formData.get("expiryWarningDays") ? Number(formData.get("expiryWarningDays")) : null,
   });
 }
 
@@ -59,7 +62,16 @@ async function saveProduct(path: string, formData: FormData): Promise<ProductFor
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const values = Object.fromEntries(
-      ["name", "unit", "price", "alertLevel", "cartonWeight", "costPrice"].map((k) => [k, String(formData.get(k) ?? "")]),
+      [
+        "name",
+        "unit",
+        "price",
+        "alertLevel",
+        "cartonWeight",
+        "costPrice",
+        "shelfLifeDays",
+        "expiryWarningDays",
+      ].map((k) => [k, String(formData.get(k) ?? "")]),
     );
     return { error: body?.message ?? "That product could not be saved", values };
   }

@@ -46,7 +46,8 @@ public class ProductManagementController {
     public ProductResponse create(@RequestBody ProductRequest request, @AuthenticationPrincipal Jwt jwt) {
         Product product = productManagementService.createProduct(
                 request.name(), request.unit(), request.price(), request.alertLevel(), request.cartonWeight(),
-                request.costPrice(), owner(jwt));
+                request.costPrice(), owner(jwt),
+                new ProductManagementService.ExpirySettings(request.shelfLifeDays(), request.expiryWarningDays()));
         return ProductResponse.from(product);
     }
 
@@ -55,7 +56,8 @@ public class ProductManagementController {
                                   @AuthenticationPrincipal Jwt jwt) {
         Product product = productManagementService.updateProduct(
                 id, request.name(), request.unit(), request.price(), request.alertLevel(), request.cartonWeight(),
-                request.costPrice(), owner(jwt));
+                request.costPrice(), owner(jwt),
+                new ProductManagementService.ExpirySettings(request.shelfLifeDays(), request.expiryWarningDays()));
         return ProductResponse.from(product);
     }
 
@@ -78,15 +80,17 @@ public class ProductManagementController {
     }
 
     public record ProductRequest(String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
-                                  BigDecimal cartonWeight, BigDecimal costPrice) {
+                                  BigDecimal cartonWeight, BigDecimal costPrice, Integer shelfLifeDays,
+                                  Integer expiryWarningDays) {
     }
 
     public record ProductResponse(Long id, String name, ProductUnit unit, BigDecimal price, BigDecimal alertLevel,
-                                   BigDecimal cartonWeight, boolean active, BigDecimal costPrice) {
+                                   BigDecimal cartonWeight, boolean active, BigDecimal costPrice,
+                                   Integer shelfLifeDays, Integer expiryWarningDays) {
         static ProductResponse from(Product product) {
             return new ProductResponse(product.getId(), product.getName(), product.getUnit(), product.getPrice(),
                     product.getAlertLevel(), product.getCartonWeight(), product.isActive(),
-                    product.getCostPrice());
+                    product.getCostPrice(), product.getShelfLifeDays(), product.getExpiryWarningDays());
         }
     }
 

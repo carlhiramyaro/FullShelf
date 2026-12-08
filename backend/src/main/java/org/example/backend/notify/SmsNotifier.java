@@ -42,24 +42,26 @@ public class SmsNotifier implements Notifier {
     }
 
     @Override
-    public void send(Shop shop, String message) {
+    public boolean send(Shop shop, String message) {
         List<User> owners = userRepository.findByShopAndRoleAndActiveTrueOrderByName(shop, UserRole.OWNER);
         if (owners.isEmpty()) {
             log.warn("No active owner for shop {} — dropping alert: {}", shop.getName(), message);
-            return;
+            return false;
         }
 
         String phoneNumber = owners.get(0).getPhoneNumber();
         if (phoneNumber == null || phoneNumber.isBlank()) {
             log.warn("Owner of shop {} has no phone number set (see /owner/settings) — dropping alert: {}", shop.getName(), message);
-            return;
+            return false;
         }
 
         try {
             smsGateway.send(phoneNumber, message);
             log.info("Sent SMS alert to {}: {}", phoneNumber, message);
+            return true;
         } catch (Exception ex) {
             log.error("Failed to send SMS alert to {}: {}", phoneNumber, message, ex);
+            return false;
         }
     }
 }

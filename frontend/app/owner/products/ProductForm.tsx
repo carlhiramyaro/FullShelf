@@ -12,6 +12,8 @@ export type Product = {
   cartonWeight: number | null;
   active: boolean;
   costPrice: number | null;
+  shelfLifeDays: number | null;
+  expiryWarningDays: number | null;
 };
 
 const initialState: ProductFormState = {};
@@ -97,6 +99,32 @@ export default function ProductForm({ product }: { product?: Product }) {
           step="0.01"
           min="0.01"
           defaultValue={v?.cartonWeight ?? product?.cartonWeight ?? ""}
+          className="w-28 rounded border border-ink/20 bg-bg px-2 py-1"
+        />
+      </label>
+      <label className="flex flex-col text-sm text-ink/70">
+        Shelf life (days)
+        <input
+          name="shelfLifeDays"
+          type="number"
+          step="1"
+          min="1"
+          max="3650"
+          placeholder="none"
+          defaultValue={v?.shelfLifeDays ?? product?.shelfLifeDays ?? ""}
+          className="w-28 rounded border border-ink/20 bg-bg px-2 py-1"
+        />
+      </label>
+      <label className="flex flex-col text-sm text-ink/70">
+        Warn before expiry (days)
+        <input
+          name="expiryWarningDays"
+          type="number"
+          step="1"
+          min="1"
+          max="365"
+          placeholder="30"
+          defaultValue={v?.expiryWarningDays ?? product?.expiryWarningDays ?? ""}
           className="w-28 rounded border border-ink/20 bg-bg px-2 py-1"
         />
       </label>

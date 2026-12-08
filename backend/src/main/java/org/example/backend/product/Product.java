@@ -46,6 +46,14 @@ public class Product {
     @Column(name = "cost_price", precision = 12, scale = 2)
     private BigDecimal costPrice;
 
+    // Both optional. Shelf life pre-fills the expiry date on Receive stock; warning days
+    // is how early to flag a batch (null means ExpiryService's default).
+    @Column(name = "shelf_life_days")
+    private Integer shelfLifeDays;
+
+    @Column(name = "expiry_warning_days")
+    private Integer expiryWarningDays;
+
     @Column(nullable = false)
     private boolean active = true;
 
@@ -121,6 +129,22 @@ public class Product {
 
     public void setCartonWeight(BigDecimal cartonWeight) {
         this.cartonWeight = cartonWeight;
+    }
+
+    public Integer getShelfLifeDays() {
+        return shelfLifeDays;
+    }
+
+    public void setShelfLifeDays(Integer shelfLifeDays) {
+        this.shelfLifeDays = shelfLifeDays;
+    }
+
+    public Integer getExpiryWarningDays() {
+        return expiryWarningDays;
+    }
+
+    public void setExpiryWarningDays(Integer expiryWarningDays) {
+        this.expiryWarningDays = expiryWarningDays;
     }
 
     public boolean isActive() {

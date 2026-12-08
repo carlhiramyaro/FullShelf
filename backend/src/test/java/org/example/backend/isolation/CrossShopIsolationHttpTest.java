@@ -404,6 +404,10 @@ class CrossShopIsolationHttpTest {
             "GET /api/owner/expenses",             // ExpenseIntegrationTest: a second shop sees none of them
             "POST /api/owner/expenses/{id}/void",  // ExpenseIntegrationTest: another shop's id gets "No expense N"
             "GET /api/owner/reports",              // ReportIntegrationTest: a second shop's sales, costs, write-offs and expenses never move it
+            "GET /api/owner/expiry",              // ExpiryIntegrationTest: a second shop sees none of it
+            "POST /api/owner/expiry",             // ExpiryIntegrationTest: another shop's product id is "No product N"
+            "POST /api/owner/expiry/{id}",        // ExpiryIntegrationTest: another shop's id is "No expiry entry N"
+            "POST /api/owner/expiry/{id}/remove", // same
             "GET /api/staff/roster",
             "POST /api/staff/login",
             "GET /api/staff/sales",

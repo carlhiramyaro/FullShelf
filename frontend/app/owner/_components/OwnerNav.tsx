@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/owner/products", label: "Products" },
   { href: "/owner/stock", label: "Opening stock", exact: true },
   { href: "/owner/stock/levels", label: "Stock levels" },
+  { href: "/owner/expiry", label: "Expiry dates" },
   { href: "/owner/stock/receive", label: "Receive stock" },
   { href: "/owner/stock/write-off", label: "Write off" },
   { href: "/owner/stock/reverse", label: "Reverse entry" },

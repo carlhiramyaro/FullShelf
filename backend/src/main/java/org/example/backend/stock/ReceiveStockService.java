@@ -1,5 +1,6 @@
 package org.example.backend.stock;
 
+import org.example.backend.expiry.ExpiryService;
 import org.example.backend.product.Product;
 import org.example.backend.product.ProductCostService;
 import org.example.backend.product.ProductPriceHistoryService;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -31,12 +33,16 @@ public class ReceiveStockService {
     private final ProductCostService productCostService;
     private final ProductPriceHistoryService priceHistoryService;
 
+    private final ExpiryService expiryService;
+
     public ReceiveStockService(ProductRepository productRepository,
                                 StockMovementService stockMovementService,
                                 StockBalanceService stockBalanceService,
                                 CurrentShop currentShop,
                                 ProductCostService productCostService,
-                                ProductPriceHistoryService priceHistoryService) {
+                                ProductPriceHistoryService priceHistoryService,
+                                ExpiryService expiryService) {
+        this.expiryService = expiryService;
         this.priceHistoryService = priceHistoryService;
         this.productCostService = productCostService;
         this.productRepository = productRepository;
@@ -67,6 +73,13 @@ public class ReceiveStockService {
     @Transactional
     public ReceiveResult receive(Long productId, Integer cartonCount, BigDecimal actualQuantity,
                                  BigDecimal costPerUnit, User owner) {
+        return receive(productId, cartonCount, actualQuantity, costPerUnit, null, owner);
+    }
+
+    /** {@code expiryDate} is optional; a bad one rolls the whole delivery back. */
+    @Transactional
+    public ReceiveResult receive(Long productId, Integer cartonCount, BigDecimal actualQuantity,
+                                 BigDecimal costPerUnit, LocalDate expiryDate, User owner) {
         Product product = getProduct(productId);
         validateActualQuantity(product, actualQuantity);
         validateCartonCount(product, cartonCount);
@@ -82,6 +95,9 @@ public class ReceiveStockService {
 
         StockMovement movement = stockMovementService.record(
                 product, actualQuantity, StockMovementType.RECEIVED, owner, null, buildNote(cartonCount, nominal, gap));
+        if (expiryDate != null) {
+            expiryService.addForMovement(movement, expiryDate, owner);
+        }
 
         return new ReceiveResult(movement, nominal, gap);
     }

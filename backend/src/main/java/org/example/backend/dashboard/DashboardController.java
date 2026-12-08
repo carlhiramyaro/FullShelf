@@ -43,7 +43,8 @@ public class DashboardController {
                 summary.totals().expensesMomo(),
                 summary.todayProfit() == null ? null : summary.todayProfit().grossProfit(),
                 summary.todayProfit() == null ? 0 : summary.todayProfit().costedLines(),
-                summary.todayProfit() == null ? 0 : summary.todayProfit().totalLines());
+                summary.todayProfit() == null ? 0 : summary.todayProfit().totalLines(),
+                summary.expiring());
     }
 
     public record DashboardResponse(BigDecimal salesToday, BigDecimal discountsToday, BigDecimal expectedCash,
@@ -51,6 +52,7 @@ public class DashboardController {
                                      List<StockLevelResponse> lowStock, List<StockLevelResponse> negativeStock,
                                      BigDecimal stockValue, int productsWithoutCost,
                                      BigDecimal expensesCash, BigDecimal expensesMomo,
-                                     BigDecimal grossProfitToday, long costedLinesToday, long totalLinesToday) {
+                                     BigDecimal grossProfitToday, long costedLinesToday, long totalLinesToday,
+                                     List<org.example.backend.expiry.ExpiryService.BatchView> expiring) {
     }
 }

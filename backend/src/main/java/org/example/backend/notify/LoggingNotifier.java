@@ -18,7 +18,8 @@ public class LoggingNotifier implements Notifier {
     private static final Logger log = LoggerFactory.getLogger(LoggingNotifier.class);
 
     @Override
-    public void send(Shop shop, String message) {
+    public boolean send(Shop shop, String message) {
         log.warn("ALERT for shop {} (no SMS provider configured yet): {}", shop.getName(), message);
+        return true;
     }
 }

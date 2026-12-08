@@ -1,5 +1,6 @@
 package org.example.backend.dashboard;
 
+import org.example.backend.expiry.ExpiryService;
 import org.example.backend.report.ReportService;
 import org.example.backend.sale.SaleQueryService;
 import org.example.backend.stock.StockLevelService;
@@ -23,8 +24,11 @@ public class DashboardService {
     private final StockLevelService stockLevelService;
     private final ReportService reportService;
 
+    private final ExpiryService expiryService;
+
     public DashboardService(SaleQueryService saleQueryService, StockLevelService stockLevelService,
-                            ReportService reportService) {
+                            ReportService reportService, ExpiryService expiryService) {
+        this.expiryService = expiryService;
         this.reportService = reportService;
         this.saleQueryService = saleQueryService;
         this.stockLevelService = stockLevelService;
@@ -38,13 +42,14 @@ public class DashboardService {
         List<StockLevelService.ProductStockLevel> negativeStock =
                 levels.stream().filter(level -> level.status() == StockLevelStatus.NEGATIVE).toList();
         return new DashboardSummary(totals, lowStock, negativeStock, stockLevelService.stockValue(levels),
-                reportService.todayProfit());
+                reportService.todayProfit(), expiryService.needingAttention());
     }
 
     public record DashboardSummary(SaleQueryService.SaleTotals totals,
                                     List<StockLevelService.ProductStockLevel> lowStock,
                                     List<StockLevelService.ProductStockLevel> negativeStock,
                                     StockLevelService.StockValue stockValue,
-                                    ReportService.TodayProfit todayProfit) {
+                                    ReportService.TodayProfit todayProfit,
+                                    List<ExpiryService.BatchView> expiring) {
     }
 }

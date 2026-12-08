@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useRef, useState } from "react";
+import { formatDate } from "@/lib/expiry";
 import ProductCombobox from "./ProductCombobox";
 import { receiveStockAction, ReceiveStockState } from "./actions";
 
@@ -12,6 +13,7 @@ type Product = {
   cartonWeight: number | null;
   currentBalance: number;
   costPrice: number | null;
+  shelfLifeDays: number | null;
 };
 
 type Recorded = {
@@ -21,16 +23,24 @@ type Recorded = {
   actualQuantity: number;
   gap: number | null;
   nominal: number | null;
+  expiryDate: string;
 };
 
 const initialState: ReceiveStockState = {};
 
-export default function ReceiveStockForm({ products }: { products: Product[] }) {
+function addDays(isoDate: string, days: number) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export default function ReceiveStockForm({ products, today }: { products: Product[]; today: string }) {
   const [productId, setProductId] = useState<number | "">("");
   const [query, setQuery] = useState("");
   const [cartonCount, setCartonCount] = useState("");
   const [actualQuantity, setActualQuantity] = useState("");
   const [costPerUnit, setCostPerUnit] = useState("");
+  const [expiryDate, setExpiryDate] = useState("");
   // This sitting's saves only. Lives in the browser; every save is in the ledger.
   const [recorded, setRecorded] = useState<Recorded[]>([]);
   const nextId = useRef(1);
@@ -58,6 +68,7 @@ export default function ReceiveStockForm({ products }: { products: Product[] }) 
           actualQuantity: result.actualQuantity,
           gap: result.gap,
           nominal: result.nominal,
+          expiryDate: String(formData.get("expiryDate") ?? ""),
         },
         ...list,
       ]);
@@ -67,6 +78,7 @@ export default function ReceiveStockForm({ products }: { products: Product[] }) 
       setCartonCount("");
       setActualQuantity("");
       setCostPerUnit("");
+      setExpiryDate("");
       // Refocus only where there is a physical keyboard. On a phone or tablet it
       // would raise the on-screen keyboard over the list she is reading.
       if (window.matchMedia("(pointer: fine)").matches) productRef.current?.focus();
@@ -104,6 +116,9 @@ export default function ReceiveStockForm({ products }: { products: Product[] }) 
             setProductId(id);
             setCartonCount("");
             setCostPerUnit("");
+            // A shelf life fills the date in; she can still change or clear it.
+            const shelfLife = products.find((p) => p.productId === id)?.shelfLifeDays;
+            setExpiryDate(shelfLife ? addDays(today, shelfLife) : "");
           }}
           onPicked={focusAfterPick}
           inputRef={productRef}
@@ -163,6 +178,23 @@ export default function ReceiveStockForm({ products }: { products: Product[] }) 
           )}
         </label>
 
+        <label className="flex flex-col text-sm text-ink/70">
+          Expires on (optional)
+          <input
+            name="expiryDate"
+            type="date"
+            value={expiryDate}
+            onChange={(e) => setExpiryDate(e.target.value)}
+            className="w-44 rounded border border-ink/20 bg-bg px-2 py-1"
+          />
+          {selectedProduct?.shelfLifeDays != null && (
+            <span className="mt-1 text-xs text-ink/60">
+              Filled in from a shelf life of {selectedProduct.shelfLifeDays} days. Check it against the
+              packaging.
+            </span>
+          )}
+        </label>
+
         {preview && (
           <p className="text-sm text-ink/60">
             Nominal {preview.nominal.toFixed(2)} {unitLabel} — actual is{" "}
@@ -195,6 +227,7 @@ export default function ReceiveStockForm({ products }: { products: Product[] }) 
                 <li key={entry.id} className="px-3 py-2 text-sm text-ink">
                   <span className="font-medium">{entry.name}</span> — {entry.actualQuantity} {unit}{" "}
                   received
+                  {entry.expiryDate && `, expires ${formatDate(entry.expiryDate)}`}
                   {entry.gap != null && (
                     <span
                       className={`block text-xs ${entry.gap < 0 ? "text-alert-text" : "text-ink/60"}`}
