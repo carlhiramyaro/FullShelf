@@ -395,7 +395,7 @@ function OrderPanel({
                   onChange={(e) => onReceivedChange(e.target.value)}
                   {...doneKeyProps}
                   placeholder="0.00"
-                  className="w-28 rounded border border-ink/20 bg-bg px-2 py-1 text-ink"
+                  className="w-28 rounded border border-ink/20 bg-bg px-2 py-1 text-base text-ink"
                 />
               </label>
               {received !== "" && cart.length > 0 && (
@@ -483,7 +483,7 @@ function CartLineRow({
               if (e.target.value && !Number.isNaN(value) && value > 0) onQuantityChange(value);
             }}
             {...doneKeyProps}
-            className="w-20 rounded border border-ink/20 bg-bg px-2 py-1 text-sm"
+            className="w-20 rounded border border-ink/20 bg-bg px-2 py-1 text-base"
           />
         </div>
       ) : (
@@ -514,7 +514,7 @@ function CartLineRow({
           onChange={(e) => onDiscountChange(e.target.value)}
           {...doneKeyProps}
           placeholder="0.00"
-          className="w-24 rounded border border-ink/20 bg-bg px-2 py-1"
+          className="w-24 rounded border border-ink/20 bg-bg px-2 py-1 text-base"
         />
       </label>
 
