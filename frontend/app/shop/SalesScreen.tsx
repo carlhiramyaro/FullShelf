@@ -393,6 +393,7 @@ function OrderPanel({
                   min="0"
                   value={received}
                   onChange={(e) => onReceivedChange(e.target.value)}
+                  {...doneKeyProps}
                   placeholder="0.00"
                   className="w-28 rounded border border-ink/20 bg-bg px-2 py-1 text-ink"
                 />
@@ -419,6 +420,19 @@ function OrderPanel({
     </>
   );
 }
+
+// Android's check/Done key on a number field sends Enter (some keyboards send
+// key "Unidentified" with keyCode 13) but does not close the keyboard by itself,
+// so it kept covering Confirm. Blurring is what closes it.
+const doneKeyProps = {
+  enterKeyHint: "done" as const,
+  onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      e.currentTarget.blur();
+    }
+  },
+};
 
 function CartLineRow({
   line,
@@ -468,6 +482,7 @@ function CartLineRow({
               const value = Number(e.target.value);
               if (e.target.value && !Number.isNaN(value) && value > 0) onQuantityChange(value);
             }}
+            {...doneKeyProps}
             className="w-20 rounded border border-ink/20 bg-bg px-2 py-1 text-sm"
           />
         </div>
@@ -497,6 +512,7 @@ function CartLineRow({
           min="0"
           value={line.discount}
           onChange={(e) => onDiscountChange(e.target.value)}
+          {...doneKeyProps}
           placeholder="0.00"
           className="w-24 rounded border border-ink/20 bg-bg px-2 py-1"
         />
