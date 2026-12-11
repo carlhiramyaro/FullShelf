@@ -25,3 +25,15 @@ body {
   color: var(--color-ink);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+/* iOS zooms into any field under 16px when it is focused, and an installed
+   home-screen app has no browser bar to zoom back out. Touch screens only, so
+   a laptop keeps the compact sizes. Deliberately not in @layer, so it also
+   beats a field's own text-sm. max() keeps anything larger (text-lg) as is;
+   a field can opt out with data-keep-size. */
+@media (pointer: coarse) {
+  input:not([data-keep-size]),
+  select:not([data-keep-size]),
+  textarea:not([data-keep-size]) {
+    font-size: max(16px, 1em);
+  }
+}

@@ -220,6 +220,7 @@ function PairingForm({
           the app. A home-screen app keeps its own pairing.
         </p>
         <input
+          data-keep-size
           className="rounded border border-ink/20 bg-bg px-3 py-2 text-center text-lg tracking-widest uppercase"
           value={code}
           onChange={(e) => setCode(e.target.value)}
