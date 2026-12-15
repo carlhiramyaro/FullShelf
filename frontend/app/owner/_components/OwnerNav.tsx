@@ -10,6 +10,7 @@ import SignOut from "../../_components/SignOut";
 // Same links and order the old top row had. `exact` links only match their own
 // path, because /owner and /owner/stock are prefixes of other entries.
 const LINKS = [
+  { href: "/owner/sell", label: "Sell" },
   { href: "/owner", label: "Dashboard", exact: true },
   { href: "/owner/staff", label: "Staff" },
   { href: "/owner/devices", label: "Devices" },

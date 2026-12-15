@@ -1,9 +1,7 @@
 package org.example.backend.sale;
 
 import org.example.backend.product.Product;
-import org.example.backend.shop.CurrentShop;
 import org.example.backend.staff.StaffPrincipal;
-import org.example.backend.stock.StockBalanceService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Staff-facing sales screen. Sits under /api/staff/** and isn't in
@@ -32,25 +29,18 @@ public class SaleController {
 
     private final SaleService saleService;
     private final SaleQueryService saleQueryService;
-
-    private final StockBalanceService stockBalanceService;
-    private final CurrentShop currentShop;
+    private final SaleableCatalog saleableCatalog;
 
     public SaleController(SaleService saleService, SaleQueryService saleQueryService,
-                           StockBalanceService stockBalanceService, CurrentShop currentShop) {
+                           SaleableCatalog saleableCatalog) {
         this.saleService = saleService;
         this.saleQueryService = saleQueryService;
-        this.stockBalanceService = stockBalanceService;
-        this.currentShop = currentShop;
+        this.saleableCatalog = saleableCatalog;
     }
 
     @GetMapping
     public List<SaleableProductResponse> products() {
-        // One grouped query for the whole shop, not one balance per tile.
-        Map<Long, BigDecimal> balances = stockBalanceService.currentBalances(currentShop.get());
-        return saleService.listSaleableProducts().stream()
-                .map(p -> SaleableProductResponse.from(p, balances.getOrDefault(p.getId(), BigDecimal.ZERO)))
-                .toList();
+        return saleableCatalog.list();
     }
 
     @PostMapping

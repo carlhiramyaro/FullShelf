@@ -234,6 +234,11 @@ class CrossShopIsolationHttpTest {
                 "{\"productId\":" + bProduct + ",\"quantity\":1,\"note\":\"x\"}"))
                 .andExpect(status().isBadRequest());
 
+        // Selling B's product from A's owner login is the same "No product N".
+        mockMvc.perform(json(post("/api/owner/sell").with(owner),
+                "{\"lines\":[{\"productId\":" + bProduct + ",\"quantity\":1,\"discount\":0}]}"))
+                .andExpect(status().isBadRequest());
+
         assertThat(snapshot(b)).isEqualTo(before);
     }
 
@@ -331,6 +336,11 @@ class CrossShopIsolationHttpTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].total").value(5.0));
 
+        mockMvc.perform(get("/api/owner/sell").with(owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.productId==" + a.product().getId() + ")]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.productId==" + b.product().getId() + ")]").isEmpty());
+
         for (String path : List.of("/api/owner/stock/levels", "/api/owner/stock/opening",
                 "/api/owner/stock/receive", "/api/owner/stock/write-off", "/api/owner/stock/reverse")) {
             mockMvc.perform(get(path).with(owner))
@@ -386,6 +396,8 @@ class CrossShopIsolationHttpTest {
             "GET /api/owner/devices",
             "POST /api/owner/devices/{id}/revoke",
             "GET /api/owner/sales",
+            "GET /api/owner/sell",                 // ownerListsShowOnlyTheCallersShop; OwnerSellIntegrationTest too
+            "POST /api/owner/sell",                // B's product id from A's owner is "No product N"; the sale lands in the caller's shop
             "GET /api/owner/sales/{receiptNumber}",
             "POST /api/owner/sales/{receiptNumber}/void",
             "GET /api/owner/stock/levels",

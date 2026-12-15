@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { API_BASE_URL } from "@/lib/api";
 import { matchesQuery } from "@/lib/search";
 import ReceiptView, { ReceiptData } from "./ReceiptView";
+import {
+  PaymentMethod,
+  SaleableProduct,
+  SalesApi,
+  SessionExpiredError,
+  staffSalesApi,
+} from "./salesApi";
 import TodaysSalesScreen from "./TodaysSalesScreen";
-
-const STAFF_SESSION_KEY = "fullshelf_staff_session";
-
-type SaleableProduct = { productId: number; name: string; unit: "KG" | "UNIT"; price: number; stock: number };
-
-type PaymentMethod = "CASH" | "MOMO";
 
 type CartLine = {
   productId: number;
@@ -21,26 +22,25 @@ type CartLine = {
   discount: string;
 };
 
-async function errorMessage(res: Response, fallback: string): Promise<string> {
-  const body = await res.json().catch(() => null);
-  return (body as { message?: string } | null)?.message ?? fallback;
-}
-
-function sessionHeaders(): HeadersInit {
-  const token = sessionStorage.getItem(STAFF_SESSION_KEY);
-  return token ? { "X-Staff-Session-Token": token } : {};
-}
-
 // The staff-facing confirm screen from mvp.md's "Staff screen": tap a
 // product tile, adjust its quantity/discount in the cart below, Confirm
 // saves the sale. No server-side balance check backs this — mvp.md allows
 // selling past zero, and flagging it is a later (Phase F) dashboard concern.
+//
+// The same screen serves the owner's Sell page. `api` says how to reach the
+// server, and `ownerMode` swaps the staff-only controls: no "Switch user"
+// (the owner's Clerk login identifies them, and there is no idle lock), and
+// "Today's sales" becomes a link to the owner's own sales list.
 export default function SalesScreen({
   staff,
   onSwitchUser,
+  api = staffSalesApi,
+  ownerMode = false,
 }: {
   staff: { id: number; name: string };
   onSwitchUser: () => void;
+  api?: SalesApi;
+  ownerMode?: boolean;
 }) {
   const [products, setProducts] = useState<SaleableProduct[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -60,16 +60,12 @@ export default function SalesScreen({
   // sale keeps the last figures on screen instead of blanking the tiles.
   const fetchProducts = useCallback(async (): Promise<SaleableProduct[] | null> => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/staff/sales`, { headers: sessionHeaders() });
-      if (res.status === 401) {
-        onSwitchUser();
-        return null;
-      }
-      return res.ok ? await res.json() : null;
-    } catch {
+      return await api.listProducts();
+    } catch (e) {
+      if (e instanceof SessionExpiredError) onSwitchUser();
       return null;
     }
-  }, [onSwitchUser]);
+  }, [api, onSwitchUser]);
 
   useEffect(() => {
     fetchProducts().then((list) => {
@@ -116,26 +112,15 @@ export default function SalesScreen({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/staff/sales`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...sessionHeaders() },
-        body: JSON.stringify({
-          lines: cart.map((line) => ({
-            productId: line.productId,
-            quantity: line.quantity,
-            discount: line.discount ? Number(line.discount) : 0,
-          })),
-          paymentMethod,
-        }),
+      const saved = await api.confirm({
+        lines: cart.map((line) => ({
+          productId: line.productId,
+          quantity: line.quantity,
+          discount: line.discount ? Number(line.discount) : 0,
+        })),
+        paymentMethod,
       });
-      if (res.status === 401) {
-        onSwitchUser();
-        return;
-      }
-      if (!res.ok) {
-        throw new Error(await errorMessage(res, "Could not save the sale"));
-      }
-      setReceipt((await res.json()) as ReceiptData);
+      setReceipt(saved);
       setCart([]);
       setPaymentMethod("CASH");
       setReceived("");
@@ -144,6 +129,10 @@ export default function SalesScreen({
         if (list) setProducts(list);
       });
     } catch (e) {
+      if (e instanceof SessionExpiredError) {
+        onSwitchUser();
+        return;
+      }
       setError(e instanceof Error ? e.message : "Could not save the sale");
     } finally {
       setBusy(false);
@@ -166,9 +155,11 @@ export default function SalesScreen({
             >
               New sale
             </button>
-            <button onClick={onSwitchUser} className="text-sm text-secondary underline">
-              Switch user
-            </button>
+            {!ownerMode && (
+              <button onClick={onSwitchUser} className="text-sm text-secondary underline">
+                Switch user
+              </button>
+            )}
           </>
         }
       />
@@ -179,18 +170,32 @@ export default function SalesScreen({
   const itemCount = cart.length;
 
   return (
-    <div className="flex h-dvh flex-col bg-bg">
+    // On the owner's page the screen sits under the phone top bar (h-14) and
+    // beside the sidebar, and cancels the page padding so it fills the area.
+    <div
+      className={`flex flex-col bg-bg ${
+        ownerMode ? "-m-4 h-[calc(100dvh-3.5rem)] md:-m-8 md:h-dvh" : "h-dvh"
+      }`}
+    >
       <div className="flex items-center justify-between p-4 pb-2">
         <p className="text-sm text-ink/50">
-          Serving: <span className="font-medium text-ink">{staff.name}</span>
+          {ownerMode ? "Selling as" : "Serving"}: <span className="font-medium text-ink">{staff.name}</span>
         </p>
         <div className="flex items-center gap-4">
-          <button onClick={() => setShowTodaysSales(true)} className="text-sm text-secondary underline">
-            Today&apos;s sales
-          </button>
-          <button onClick={onSwitchUser} className="text-sm text-secondary underline">
-            Switch user
-          </button>
+          {ownerMode ? (
+            <Link href="/owner/sales" className="text-sm text-secondary underline">
+              All sales
+            </Link>
+          ) : (
+            <>
+              <button onClick={() => setShowTodaysSales(true)} className="text-sm text-secondary underline">
+                Today&apos;s sales
+              </button>
+              <button onClick={onSwitchUser} className="text-sm text-secondary underline">
+                Switch user
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -261,7 +266,9 @@ export default function SalesScreen({
         <div
           className={
             orderOpen
-              ? "fixed inset-0 z-10 flex flex-col bg-bg md:static md:z-auto"
+              ? `fixed inset-x-0 bottom-0 z-10 flex flex-col bg-bg md:static md:z-auto ${
+                  ownerMode ? "top-14" : "top-0"
+                }`
               : "hidden min-h-0 flex-col border-l border-ink/10 md:flex"
           }
         >
