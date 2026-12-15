@@ -24,6 +24,7 @@ type Recorded = {
   gap: number | null;
   nominal: number | null;
   expiryDate: string;
+  adjustment: number | null;
 };
 
 const initialState: ReceiveStockState = {};
@@ -41,6 +42,9 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
   const [actualQuantity, setActualQuantity] = useState("");
   const [costPerUnit, setCostPerUnit] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
+  // Only asked when the product is below zero. Neither is preselected: either default would
+  // claim something about the shelf that she has not confirmed.
+  const [negativeChoice, setNegativeChoice] = useState<"clear" | "keep" | "">("");
   // This sitting's saves only. Lives in the browser; every save is in the ledger.
   const [recorded, setRecorded] = useState<Recorded[]>([]);
   const nextId = useRef(1);
@@ -54,6 +58,10 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
   // Without a carton weight there is no nominal to compare against, so the
   // carton field would do nothing.
   const showCartons = selectedProduct?.cartonWeight != null;
+  const balance = selectedProduct?.currentBalance ?? 0;
+  const isNegative = selectedProduct != null && balance < 0;
+  const received = Number(actualQuantity);
+  const receivedValid = actualQuantity !== "" && !Number.isNaN(received);
 
   async function submit(prev: ReceiveStockState, formData: FormData): Promise<ReceiveStockState> {
     const submitted = products.find((p) => p.productId === Number(formData.get("productId")));
@@ -69,6 +77,7 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
           gap: result.gap,
           nominal: result.nominal,
           expiryDate: String(formData.get("expiryDate") ?? ""),
+          adjustment: result.adjustment,
         },
         ...list,
       ]);
@@ -79,6 +88,7 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
       setActualQuantity("");
       setCostPerUnit("");
       setExpiryDate("");
+      setNegativeChoice("");
       // Refocus only where there is a physical keyboard. On a phone or tablet it
       // would raise the on-screen keyboard over the list she is reading.
       if (window.matchMedia("(pointer: fine)").matches) productRef.current?.focus();
@@ -116,6 +126,7 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
             setProductId(id);
             setCartonCount("");
             setCostPerUnit("");
+            setNegativeChoice("");
             // A shelf life fills the date in; she can still change or clear it.
             const shelfLife = products.find((p) => p.productId === id)?.shelfLifeDays;
             setExpiryDate(shelfLife ? addDays(today, shelfLife) : "");
@@ -139,6 +150,56 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
               className="w-32 rounded border border-ink/20 bg-bg px-2 py-1"
             />
           </label>
+        )}
+
+        {isNegative && selectedProduct && (
+          <fieldset className="flex flex-col gap-2 rounded border border-error p-3 text-sm text-ink">
+            <legend className="px-1 font-semibold text-error">
+              ⚠ The system shows {balance} {unitLabel} for this product
+            </legend>
+            <p className="text-ink/70">Was the shelf empty when this delivery arrived?</p>
+            <label className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="negativeChoice"
+                value="clear"
+                required
+                checked={negativeChoice === "clear"}
+                onChange={() => setNegativeChoice("clear")}
+                className="mt-1"
+              />
+              <span>
+                Yes, the shelf was empty. Clear {balance} first.
+                {receivedValid && received > 0 && (
+                  <span className="block text-xs text-ink/60">
+                    Balance after this delivery: {received} {unitLabel}
+                  </span>
+                )}
+              </span>
+            </label>
+            <label className="flex items-start gap-2">
+              <input
+                type="radio"
+                name="negativeChoice"
+                value="keep"
+                required
+                checked={negativeChoice === "keep"}
+                onChange={() => setNegativeChoice("keep")}
+                className="mt-1"
+              />
+              <span>
+                No, stock was there. Keep {balance}.
+                {receivedValid && received > 0 && (
+                  <span className="block text-xs text-ink/60">
+                    Balance after this delivery: {Number((balance + received).toFixed(2))} {unitLabel}
+                  </span>
+                )}
+              </span>
+            </label>
+            <p className="text-xs text-ink/60">
+              Clearing records a count adjustment of {-balance} {unitLabel} in the ledger, with a note.
+            </p>
+          </fieldset>
         )}
 
         <label className="flex flex-col text-sm text-ink/70">
@@ -228,6 +289,11 @@ export default function ReceiveStockForm({ products, today }: { products: Produc
                   <span className="font-medium">{entry.name}</span> — {entry.actualQuantity} {unit}{" "}
                   received
                   {entry.expiryDate && `, expires ${formatDate(entry.expiryDate)}`}
+                  {entry.adjustment != null && (
+                    <span className="block text-xs text-ink/60">
+                      Cleared a negative balance first (+{entry.adjustment} {unit} count adjustment)
+                    </span>
+                  )}
                   {entry.gap != null && (
                     <span
                       className={`block text-xs ${entry.gap < 0 ? "text-alert-text" : "text-ink/60"}`}

@@ -36,6 +36,11 @@ public class StockCrossingListener {
 
     @EventListener
     public void onStockMovementRecorded(StockMovementRecorded event) {
+        // A count adjustment only ever clears a negative balance upward, so it cannot cross
+        // downward. Evaluating it would text "X is at 0" seconds before the delivery that follows.
+        if (event.type() == StockMovementType.COUNT_ADJUST) {
+            return;
+        }
         Product product = event.product();
         StockAlert alert = stockAlertRepository.findByProductIdAndShop(product.getId(), product.getShop())
                 .orElseGet(() -> new StockAlert(product));

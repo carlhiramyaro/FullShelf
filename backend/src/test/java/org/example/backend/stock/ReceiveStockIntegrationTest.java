@@ -51,6 +51,26 @@ class ReceiveStockIntegrationTest {
     @Autowired
     private ReceiveStockService receiveStockService;
 
+    @Autowired
+    private WriteOffService writeOffService;
+
+    @Autowired
+    private StockMovementRepository stockMovementRepository;
+
+    /** A product sitting at -2: two units sold or lost with nothing ever received. */
+    private Product productAtMinusTwo(User owner, String name) {
+        Product product = productRepository.save(new Product(TestShops.ONE,
+                name, ProductUnit.UNIT, new BigDecimal("5.00"), new BigDecimal("1.00")));
+        writeOffService.writeOff(product.getId(), new BigDecimal("2"), "unkeyed", owner);
+        return product;
+    }
+
+    private BigDecimal balanceOf(Product product) {
+        return receiveStockService.listStatus().stream()
+                .filter(s -> s.product().getId().equals(product.getId()))
+                .findFirst().orElseThrow().currentBalance();
+    }
+
     @Test
     void recordsAReceiptAndComputesAShortGap() {
         User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
@@ -162,5 +182,68 @@ class ReceiveStockIntegrationTest {
         assertThatThrownBy(() -> receiveStockService.receive(discontinued.getId(), null, new BigDecimal("10"), owner))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not active");
+    }
+
+    @Test
+    void clearingANegativeFirstLeavesTheBalanceEqualToTheDelivery() {
+        User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
+        Product tin = productAtMinusTwo(owner, "Receive Test Negative Tin");
+
+        ReceiveStockService.ReceiveResult result = receiveStockService.receive(
+                tin.getId(), null, new BigDecimal("10"), null, null, true, owner);
+
+        assertThat(result.adjustment()).isEqualByComparingTo("2");
+        assertThat(balanceOf(tin)).isEqualByComparingTo("10");
+        assertThat(stockMovementRepository.findByProductIdAndType(tin.getId(), StockMovementType.COUNT_ADJUST))
+                .singleElement()
+                .satisfies(m -> {
+                    assertThat(m.getQuantity()).isEqualByComparingTo("2");
+                    assertThat(m.getPerformedBy().getId()).isEqualTo(owner.getId());
+                    assertThat(m.getNote()).contains("-2");
+                });
+    }
+
+    @Test
+    void keepingTheNegativeStaysAsBefore() {
+        User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
+        Product tin = productAtMinusTwo(owner, "Receive Test Kept Tin");
+
+        ReceiveStockService.ReceiveResult result =
+                receiveStockService.receive(tin.getId(), null, new BigDecimal("10"), owner);
+
+        assertThat(result.adjustment()).isNull();
+        assertThat(balanceOf(tin)).isEqualByComparingTo("8");
+        assertThat(stockMovementRepository.findByProductIdAndType(tin.getId(), StockMovementType.COUNT_ADJUST))
+                .isEmpty();
+    }
+
+    @Test
+    void theFlagDoesNothingWhenTheBalanceIsNotNegative() {
+        User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
+        Product tin = productRepository.save(new Product(TestShops.ONE,
+                "Receive Test Positive Tin", ProductUnit.UNIT, new BigDecimal("5.00"), new BigDecimal("1.00")));
+        receiveStockService.receive(tin.getId(), null, new BigDecimal("4"), owner);
+
+        ReceiveStockService.ReceiveResult result = receiveStockService.receive(
+                tin.getId(), null, new BigDecimal("10"), null, null, true, owner);
+
+        assertThat(result.adjustment()).isNull();
+        assertThat(balanceOf(tin)).isEqualByComparingTo("14");
+        assertThat(stockMovementRepository.findByProductIdAndType(tin.getId(), StockMovementType.COUNT_ADJUST))
+                .isEmpty();
+    }
+
+    @Test
+    void aRejectedDeliveryLeavesNoAdjustmentBehind() {
+        User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
+        Product tin = productAtMinusTwo(owner, "Receive Test Rejected Tin");
+
+        assertThatThrownBy(() -> receiveStockService.receive(
+                tin.getId(), null, new BigDecimal("0"), null, null, true, owner))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(balanceOf(tin)).isEqualByComparingTo("-2");
+        assertThat(stockMovementRepository.findByProductIdAndType(tin.getId(), StockMovementType.COUNT_ADJUST))
+                .isEmpty();
     }
 }

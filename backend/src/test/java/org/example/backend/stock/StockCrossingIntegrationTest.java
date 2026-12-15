@@ -142,6 +142,21 @@ class StockCrossingIntegrationTest {
         assertThat(notifier.messages).hasSize(2);
     }
 
+    @Test
+    void clearingANegativeBeforeADeliveryTextsNothing() {
+        User owner = userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
+        Product tin = productRepository.save(new Product(TestShops.ONE,
+                "Crossing Test Cleared Tin", ProductUnit.UNIT, new BigDecimal("8.00"), new BigDecimal("10.00")));
+        writeOffService.writeOff(tin.getId(), new BigDecimal("2"), "unkeyed", owner);
+        // The write-off itself crossed below the level and was texted; start counting from here.
+        notifier.messages.clear();
+
+        // -2 to 0 is still "low", but the delivery follows in the same save, so no text.
+        receiveStockService.receive(tin.getId(), null, new BigDecimal("30"), null, null, true, owner);
+
+        assertThat(notifier.messages).isEmpty();
+    }
+
     @TestConfiguration
     static class RecordingNotifierConfig {
 

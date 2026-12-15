@@ -10,6 +10,8 @@ export type ReceiveStockState = {
     actualQuantity: number;
     nominal: number | null;
     gap: number | null;
+    // Amount added to clear a negative balance first, or null if none was.
+    adjustment: number | null;
   };
 };
 
@@ -23,6 +25,8 @@ export async function receiveStockAction(
   const costRaw = String(formData.get("costPerUnit") ?? "").trim();
 
   const expiryDate = String(formData.get("expiryDate") ?? "");
+  // Only sent as "clear" when she says the shelf was empty; anything else leaves the balance alone.
+  const clearNegative = formData.get("negativeChoice") === "clear";
 
   if (!productId || actualQuantityRaw === "") {
     return { error: "Pick a product and enter the actual quantity received" };
@@ -43,6 +47,7 @@ export async function receiveStockAction(
       // Blank is null: the product's cost is left as it is.
       costPerUnit: costRaw === "" ? null : Number(costRaw),
       expiryDate: expiryDate === "" ? null : expiryDate,
+      clearNegative,
     }),
   });
 
@@ -59,6 +64,7 @@ export async function receiveStockAction(
       actualQuantity: result.actualQuantity,
       nominal: result.nominal,
       gap: result.gap,
+      adjustment: result.adjustment ?? null,
     },
   };
 }

@@ -47,7 +47,7 @@ public class ReceiveStockController {
         User owner = userRepository.findByClerkUserId(jwt.getSubject()).orElseThrow();
         ReceiveStockService.ReceiveResult result = receiveStockService.receive(
                 request.productId(), request.cartonCount(), request.actualQuantity(), request.costPerUnit(),
-                request.expiryDate(), owner);
+                request.expiryDate(), Boolean.TRUE.equals(request.clearNegative()), owner);
         return ReceiveResponse.from(result);
     }
 
@@ -60,7 +60,8 @@ public class ReceiveStockController {
     }
 
     public record ReceiveStockRequest(Long productId, Integer cartonCount, BigDecimal actualQuantity,
-                                       BigDecimal costPerUnit, java.time.LocalDate expiryDate) {
+                                       BigDecimal costPerUnit, java.time.LocalDate expiryDate,
+                                       Boolean clearNegative) {
     }
 
     public record ProductReceiveResponse(Long productId, String name, String unit, BigDecimal cartonWeight,
@@ -74,10 +75,11 @@ public class ReceiveStockController {
         }
     }
 
-    public record ReceiveResponse(Long movementId, BigDecimal actualQuantity, BigDecimal nominal, BigDecimal gap) {
+    public record ReceiveResponse(Long movementId, BigDecimal actualQuantity, BigDecimal nominal, BigDecimal gap,
+                                  BigDecimal adjustment) {
         static ReceiveResponse from(ReceiveStockService.ReceiveResult result) {
             return new ReceiveResponse(result.movement().getId(), result.movement().getQuantity(),
-                    result.nominal(), result.gap());
+                    result.nominal(), result.gap(), result.adjustment());
         }
     }
 

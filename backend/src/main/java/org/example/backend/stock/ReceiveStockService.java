@@ -80,11 +80,36 @@ public class ReceiveStockService {
     @Transactional
     public ReceiveResult receive(Long productId, Integer cartonCount, BigDecimal actualQuantity,
                                  BigDecimal costPerUnit, LocalDate expiryDate, User owner) {
+        return receive(productId, cartonCount, actualQuantity, costPerUnit, expiryDate, false, owner);
+    }
+
+    /**
+     * {@code clearNegative} is the owner saying "the shelf was empty when this arrived". If the
+     * balance is below zero, the exact amount that brings it to zero is written first as a
+     * COUNT_ADJUST, in the same transaction, so the delivery lands on a true zero. The client never
+     * sends an amount: it can only clear a negative, never set a count. If the balance is no longer
+     * negative at save time (a sale or another entry got in first) nothing is adjusted.
+     */
+    @Transactional
+    public ReceiveResult receive(Long productId, Integer cartonCount, BigDecimal actualQuantity,
+                                 BigDecimal costPerUnit, LocalDate expiryDate, boolean clearNegative,
+                                 User owner) {
         Product product = getProduct(productId);
         validateActualQuantity(product, actualQuantity);
         validateCartonCount(product, cartonCount);
         productCostService.applyCost(product, costPerUnit);
         priceHistoryService.recordIfChanged(product, owner);
+
+        // After validation, so a rejected delivery never leaves a stray adjustment behind.
+        BigDecimal adjustment = null;
+        if (clearNegative) {
+            BigDecimal balance = stockBalanceService.currentBalance(product.getId());
+            if (balance.signum() < 0) {
+                adjustment = balance.negate();
+                stockMovementService.record(product, adjustment, StockMovementType.COUNT_ADJUST, owner, null,
+                        "Cleared negative balance of " + balance.toPlainString() + " before a delivery");
+            }
+        }
 
         BigDecimal nominal = null;
         BigDecimal gap = null;
@@ -99,7 +124,7 @@ public class ReceiveStockService {
             expiryService.addForMovement(movement, expiryDate, owner);
         }
 
-        return new ReceiveResult(movement, nominal, gap);
+        return new ReceiveResult(movement, nominal, gap, adjustment);
     }
 
     private Product getProduct(Long id) {
@@ -142,6 +167,8 @@ public class ReceiveStockService {
     public record ProductReceiveStatus(Product product, BigDecimal currentBalance) {
     }
 
-    public record ReceiveResult(StockMovement movement, BigDecimal nominal, BigDecimal gap) {
+    /** {@code adjustment} is the amount added to clear a negative balance, or null if none was. */
+    public record ReceiveResult(StockMovement movement, BigDecimal nominal, BigDecimal gap,
+                                BigDecimal adjustment) {
     }
 }
