@@ -1,6 +1,8 @@
 package org.example.backend.shop;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -9,6 +11,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "shops")
@@ -23,6 +26,17 @@ public class Shop {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ShopStatus status = ShopStatus.ACTIVE;
+
+    @Column(name = "status_changed_at")
+    private Instant statusChangedAt;
+
+    // Typed by Carl; shown in the admin list and never acted on by code.
+    @Column(name = "paid_through")
+    private LocalDate paidThrough;
 
     // Only ever changed by ShopRepository.nextReceiptNumber (an atomic
     // UPDATE ... RETURNING), never through this entity, so it can't be
@@ -58,6 +72,27 @@ public class Shop {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public ShopStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(ShopStatus status) {
+        this.status = status;
+        this.statusChangedAt = Instant.now();
+    }
+
+    public Instant getStatusChangedAt() {
+        return statusChangedAt;
+    }
+
+    public LocalDate getPaidThrough() {
+        return paidThrough;
+    }
+
+    public void setPaidThrough(LocalDate paidThrough) {
+        this.paidThrough = paidThrough;
     }
 
     public Instant getCreatedAt() {

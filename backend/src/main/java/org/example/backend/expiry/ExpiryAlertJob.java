@@ -41,6 +41,9 @@ public class ExpiryAlertJob {
     @Scheduled(cron = "${app.expiry-alert-cron}", zone = "UTC")
     public void sendDue() {
         for (Shop shop : shopRepository.findAll()) {
+            if (shop.getStatus().blocksSms()) {
+                continue;
+            }
             try {
                 sendFor(shop);
             } catch (Exception ex) {

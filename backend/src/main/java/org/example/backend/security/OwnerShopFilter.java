@@ -26,6 +26,8 @@ import java.io.IOException;
  */
 class OwnerShopFilter extends OncePerRequestFilter {
 
+    private static final String ME_PATH = "/api/owner/me";
+
     private final UserRepository userRepository;
     private final CurrentShop currentShop;
 
@@ -43,6 +45,13 @@ class OwnerShopFilter extends OncePerRequestFilter {
                 userRepository.findByClerkUserId(jwt.getSubject())
                         .filter(user -> user.isActive() && user.getRole() == UserRole.OWNER)
                         .ifPresent(owner -> currentShop.set(owner.getShop()));
+                // A locked shop's owner can still ask who they are (the frontend
+                // needs the status to show the hold page), and nothing else.
+                if (currentShop.isSet() && currentShop.get().getStatus().blocksOwner()
+                        && !request.getRequestURI().equals(ME_PATH)) {
+                    ShopLockedResponse.write(response);
+                    return;
+                }
             }
             chain.doFilter(request, response);
         } finally {

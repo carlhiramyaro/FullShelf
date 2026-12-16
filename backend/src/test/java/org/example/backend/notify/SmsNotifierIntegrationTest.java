@@ -98,6 +98,24 @@ class SmsNotifierIntegrationTest {
     }
 
     @Test
+    void aLockedShopGetsNoText() {
+        Shop locked = shopRepository.saveAndFlush(new Shop("Locked Notifier Shop"));
+        User owner = new User(locked, "Locked Owner", UserRole.OWNER);
+        owner.setPhoneNumber("+233200000009");
+        userRepository.save(owner);
+
+        for (var status : new org.example.backend.shop.ShopStatus[] {
+                org.example.backend.shop.ShopStatus.OWNER_LOCKED, org.example.backend.shop.ShopStatus.FULL_LOCKED}) {
+            locked.setStatus(status);
+            assertThat(smsNotifier.send(locked, "Chicken is low")).isFalse();
+        }
+        // A reminder still gets alerts: only the locks stop them.
+        locked.setStatus(org.example.backend.shop.ShopStatus.REMINDER);
+        assertThat(smsNotifier.send(locked, "Chicken is low")).isTrue();
+        assertThat(smsGateway.sent).hasSize(1);
+    }
+
+    @Test
     void doesNothingWhenOwnerHasNoPhoneNumberSetYet() {
         userRepository.save(new User(TestShops.ONE, "Aunt Amerley", UserRole.OWNER));
 

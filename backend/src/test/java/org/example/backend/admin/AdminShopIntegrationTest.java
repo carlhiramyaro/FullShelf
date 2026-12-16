@@ -3,6 +3,8 @@ package org.example.backend.admin;
 import org.example.backend.security.AdminJwtAuthoritiesConverter;
 import org.example.backend.shop.Shop;
 import org.example.backend.shop.ShopRepository;
+import org.example.backend.shop.ShopStatus;
+import org.example.backend.shop.ShopStatusLogRepository;
 import org.example.backend.user.User;
 import org.example.backend.user.UserRepository;
 import org.example.backend.user.UserRole;
@@ -46,6 +48,8 @@ class AdminShopIntegrationTest {
     private ShopRepository shopRepository;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private ShopStatusLogRepository statusLogRepository;
     @Autowired
     private RequestMappingHandlerMapping handlerMapping;
 
@@ -216,13 +220,73 @@ class AdminShopIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id==" + b.getId() + ")].owner").value((Object) null));
     }
 
+    // ---- H1: status and paid-through ----
+
+    @Test
+    void statusChangesAreLoggedAndListed() throws Exception {
+        Shop shop = shopRepository.saveAndFlush(new Shop("Status Shop"));
+
+        mockMvc.perform(post("/api/admin/shops/" + shop.getId() + "/status").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"OWNER_LOCKED\",\"note\":\"March unpaid\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("OWNER_LOCKED"));
+
+        mockMvc.perform(get("/api/admin/shops").with(admin()))
+                .andExpect(jsonPath("$[?(@.id==" + shop.getId() + ")].status").value("OWNER_LOCKED"));
+        var log = statusLogRepository.findByShopOrderByIdAsc(shop);
+        assertThat(log).hasSize(1);
+        assertThat(log.get(0).getFromStatus()).isEqualTo(ShopStatus.ACTIVE);
+        assertThat(log.get(0).getToStatus()).isEqualTo(ShopStatus.OWNER_LOCKED);
+        assertThat(log.get(0).getNote()).isEqualTo("March unpaid");
+    }
+
+    @Test
+    void badStatusChangesAreRejectedAndLogNothing() throws Exception {
+        Shop shop = shopRepository.saveAndFlush(new Shop("Bad Status Shop"));
+        String url = "/api/admin/shops/" + shop.getId() + "/status";
+        mockMvc.perform(post(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"ACTIVE\"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"BANNED\"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/shops/999999999/status").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"REMINDER\"}")).andExpect(status().isBadRequest());
+        assertThat(statusLogRepository.findByShopOrderByIdAsc(shop)).isEmpty();
+    }
+
+    @Test
+    void anOwnerCannotChangeAStatus() throws Exception {
+        Shop shop = shopRepository.saveAndFlush(new Shop("Owner Cannot Shop"));
+        mockMvc.perform(post("/api/admin/shops/" + shop.getId() + "/status")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_OWNER")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"REMINDER\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void paidThroughIsATypedDateThatCanBeCleared() throws Exception {
+        Shop shop = shopRepository.saveAndFlush(new Shop("Paid Shop"));
+        String url = "/api/admin/shops/" + shop.getId() + "/paid-through";
+        mockMvc.perform(post(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paidThrough\":\"2027-01-31\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.paidThrough").value("2027-01-31"));
+        mockMvc.perform(post(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paidThrough\":\"31/01/2027\"}")).andExpect(status().isBadRequest());
+        mockMvc.perform(post(url).with(admin()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"paidThrough\":\"\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.paidThrough").value((Object) null));
+    }
+
     // ---- guard: a new admin endpoint must be listed (and so tested) here ----
 
     private static final Set<String> KNOWN = Set.of(
             "GET /api/admin/me",
             "GET /api/admin/shops",
             "POST /api/admin/shops",
-            "POST /api/admin/shops/{shopId}/owner");
+            "POST /api/admin/shops/{shopId}/owner",
+            "POST /api/admin/shops/{shopId}/status",
+            "POST /api/admin/shops/{shopId}/paid-through");
 
     @Test
     void everyAdminEndpointIsListed() {

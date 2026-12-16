@@ -39,3 +39,11 @@ export async function createShopAction(_prev: AdminFormState, formData: FormData
 export async function relinkOwnerAction(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   return post(`/api/admin/shops/${formData.get("shopId")}/owner`, formData, OWNER_FIELDS);
 }
+
+export async function setStatusAction(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  return post(`/api/admin/shops/${formData.get("shopId")}/status`, formData, ["status", "note"]);
+}
+
+export async function setPaidThroughAction(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  return post(`/api/admin/shops/${formData.get("shopId")}/paid-through`, formData, ["paidThrough"]);
+}

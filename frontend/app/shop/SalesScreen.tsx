@@ -9,6 +9,8 @@ import {
   SaleableProduct,
   SalesApi,
   SessionExpiredError,
+  ShopLockedError,
+  SHOP_ON_HOLD_MESSAGE,
   staffSalesApi,
 } from "./salesApi";
 import TodaysSalesScreen from "./TodaysSalesScreen";
@@ -62,7 +64,8 @@ export default function SalesScreen({
     try {
       return await api.listProducts();
     } catch (e) {
-      if (e instanceof SessionExpiredError) onSwitchUser();
+      // On hold: back to the roster, which shows the hold screen.
+      if (e instanceof SessionExpiredError || e instanceof ShopLockedError) onSwitchUser();
       return null;
     }
   }, [api, onSwitchUser]);
@@ -131,6 +134,11 @@ export default function SalesScreen({
     } catch (e) {
       if (e instanceof SessionExpiredError) {
         onSwitchUser();
+        return;
+      }
+      // The order stays on screen: nothing was saved, and it is not lost.
+      if (e instanceof ShopLockedError) {
+        setError(SHOP_ON_HOLD_MESSAGE);
         return;
       }
       setError(e instanceof Error ? e.message : "Could not save the sale");

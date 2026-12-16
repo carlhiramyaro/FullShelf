@@ -48,6 +48,17 @@ public class AdminShopController {
         return service.relinkOwner(shopId, request.ownerName(), request.phone(), request.email());
     }
 
+    @PostMapping("/shops/{shopId}/status")
+    public AdminShopService.ShopSummary setStatus(@PathVariable Long shopId, @RequestBody StatusRequest request) {
+        return service.setStatus(shopId, request.status(), request.note());
+    }
+
+    @PostMapping("/shops/{shopId}/paid-through")
+    public AdminShopService.ShopSummary setPaidThrough(@PathVariable Long shopId,
+                                                       @RequestBody PaidThroughRequest request) {
+        return service.setPaidThrough(shopId, request.paidThrough());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleBadInput(IllegalArgumentException ex) {
@@ -61,6 +72,12 @@ public class AdminShopController {
     }
 
     public record OwnerRequest(String ownerName, String phone, String email) {
+    }
+
+    public record StatusRequest(String status, String note) {
+    }
+
+    public record PaidThroughRequest(String paidThrough) {
     }
 
     public record ErrorResponse(String message) {

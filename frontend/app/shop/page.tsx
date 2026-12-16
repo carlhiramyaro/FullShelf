@@ -5,6 +5,7 @@ import { API_BASE_URL } from "@/lib/api";
 import { DEVICE_TOKEN_KEY } from "@/lib/deviceToken";
 import InstallHint from "../_components/InstallHint";
 import SalesScreen from "./SalesScreen";
+import { isShopLocked } from "./salesApi";
 
 const STAFF_SESSION_KEY = "fullshelf_staff_session";
 const IDLE_LOCK_MS = 2 * 60 * 1000;
@@ -13,6 +14,7 @@ type RosterEntry = { id: number; name: string };
 
 type Screen =
   | { name: "pairing" }
+  | { name: "locked" }
   | { name: "roster" }
   | { name: "pin"; staff: RosterEntry }
   | { name: "serving"; staff: RosterEntry };
@@ -45,6 +47,11 @@ export default function ShopPage() {
     const res = await fetch(`${API_BASE_URL}/api/staff/roster`, {
       headers: { "X-Device-Token": deviceToken },
     });
+    // A shop on hold keeps its pairing: the device is fine, the shop is not.
+    if (await isShopLocked(res)) {
+      setScreen({ name: "locked" });
+      return;
+    }
     if (!res.ok) {
       localStorage.removeItem(DEVICE_TOKEN_KEY);
       setScreen({ name: "pairing" });
@@ -62,6 +69,10 @@ export default function ShopPage() {
     fetch(`${API_BASE_URL}/api/staff/roster`, {
       headers: { "X-Device-Token": deviceToken },
     }).then(async (res) => {
+      if (await isShopLocked(res)) {
+        setScreen({ name: "locked" });
+        return;
+      }
       if (!res.ok) {
         localStorage.removeItem(DEVICE_TOKEN_KEY);
         setScreen({ name: "pairing" });
@@ -111,6 +122,10 @@ export default function ShopPage() {
         },
         body: JSON.stringify({ staffId: staff.id, pin }),
       });
+      if (await isShopLocked(res)) {
+        setScreen({ name: "locked" });
+        return;
+      }
       if (!res.ok) {
         throw new Error(await errorMessage(res, "Incorrect PIN"));
       }
@@ -159,6 +174,9 @@ export default function ShopPage() {
 
   if (screen.name === "pairing") {
     return <PairingForm onSubmit={handlePair} busy={busy} error={error} />;
+  }
+  if (screen.name === "locked") {
+    return <LockedScreen onRetry={loadRoster} />;
   }
   if (screen.name === "roster") {
     return (
@@ -237,6 +255,21 @@ function PairingForm({
           {busy ? "Pairing…" : "Pair device"}
         </button>
       </form>
+    </div>
+  );
+}
+
+// Plain cream and green, like the rest of the staff screen: no warning colours.
+function LockedScreen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-6 text-center">
+      <h1 className="text-xl font-semibold text-ink">This shop is on hold</h1>
+      <p className="max-w-sm text-ink">
+        Selling is paused for now. Please ask the shop owner to contact FullShelf.
+      </p>
+      <button onClick={onRetry} className="rounded bg-primary px-4 py-2 text-on-dark">
+        Try again
+      </button>
     </div>
   );
 }

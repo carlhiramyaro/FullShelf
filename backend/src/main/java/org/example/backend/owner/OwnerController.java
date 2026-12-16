@@ -65,9 +65,13 @@ public class OwnerController {
         return new ErrorResponse(ex.getMessage());
     }
 
-    public record OwnerResponse(Long id, String name, String role, String phoneNumber) {
+    // shopStatus and paidThrough are additive: the frontend layout reads them to show the
+    // reminder banner or the hold page, so no second request per page is needed.
+    public record OwnerResponse(Long id, String name, String role, String phoneNumber, String shopStatus,
+                                java.time.LocalDate paidThrough) {
         static OwnerResponse from(User owner) {
-            return new OwnerResponse(owner.getId(), owner.getName(), owner.getRole().name(), owner.getPhoneNumber());
+            return new OwnerResponse(owner.getId(), owner.getName(), owner.getRole().name(), owner.getPhoneNumber(),
+                    owner.getShop().getStatus().name(), owner.getShop().getPaidThrough());
         }
     }
 

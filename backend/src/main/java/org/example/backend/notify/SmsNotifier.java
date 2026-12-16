@@ -43,6 +43,12 @@ public class SmsNotifier implements Notifier {
 
     @Override
     public boolean send(Shop shop, String message) {
+        // A locked shop gets no texts (they cost Carl credits). Returning false
+        // keeps an expiry entry unmarked, so it is sent after the shop is unlocked.
+        if (shop.getStatus().blocksSms()) {
+            log.info("Shop {} is locked: not sending alert: {}", shop.getName(), message);
+            return false;
+        }
         List<User> owners = userRepository.findByShopAndRoleAndActiveTrueOrderByName(shop, UserRole.OWNER);
         if (owners.isEmpty()) {
             log.warn("No active owner for shop {} — dropping alert: {}", shop.getName(), message);

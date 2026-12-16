@@ -150,6 +150,21 @@ class ExpiryAlertJobIntegrationTest {
         assertThat(expiryService.notYetAlerted(shop)).hasSize(1);
     }
 
+    @Test
+    void aLockedShopIsSkippedAndTextedAfterItIsUnlocked() {
+        receive(shop, owner, "Locked Paste", "8", today.plusDays(5));
+        shop.setStatus(org.example.backend.shop.ShopStatus.OWNER_LOCKED);
+        shopRepository.saveAndFlush(shop);
+
+        job.sendDue();
+        assertThat(textsTo(shop)).isEmpty();
+
+        shop.setStatus(org.example.backend.shop.ShopStatus.ACTIVE);
+        shopRepository.saveAndFlush(shop);
+        job.sendDue();
+        assertThat(textsTo(shop)).hasSize(1);
+    }
+
     record Sent(Shop shop, String message) {
     }
 

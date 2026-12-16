@@ -32,6 +32,18 @@ export type SalesApi = {
   confirm: (payload: ConfirmPayload) => Promise<ReceiptData>;
 };
 
+// Thrown when the shop has been put on hold by FullShelf (HTTP 403 with code
+// SHOP_LOCKED). Different from a bad PIN session: signing in again won't help.
+export class ShopLockedError extends Error {}
+
+export async function isShopLocked(res: Response): Promise<boolean> {
+  if (res.status !== 403) return false;
+  const body = await res.clone().json().catch(() => null);
+  return (body as { code?: string } | null)?.code === "SHOP_LOCKED";
+}
+
+export const SHOP_ON_HOLD_MESSAGE = "This shop is on hold, so nothing was saved. Please ask the owner.";
+
 export async function errorMessage(res: Response, fallback: string): Promise<string> {
   const body = await res.json().catch(() => null);
   return (body as { message?: string } | null)?.message ?? fallback;
@@ -47,9 +59,10 @@ export const staffSalesApi: SalesApi = {
     try {
       const res = await fetch(`${API_BASE_URL}/api/staff/sales`, { headers: sessionHeaders() });
       if (res.status === 401) throw new SessionExpiredError();
+      if (await isShopLocked(res)) throw new ShopLockedError();
       return res.ok ? ((await res.json()) as SaleableProduct[]) : null;
     } catch (e) {
-      if (e instanceof SessionExpiredError) throw e;
+      if (e instanceof SessionExpiredError || e instanceof ShopLockedError) throw e;
       return null;
     }
   },
@@ -61,6 +74,7 @@ export const staffSalesApi: SalesApi = {
       body: JSON.stringify(payload),
     });
     if (res.status === 401) throw new SessionExpiredError();
+    if (await isShopLocked(res)) throw new ShopLockedError();
     if (!res.ok) throw new Error(await errorMessage(res, "Could not save the sale"));
     return (await res.json()) as ReceiptData;
   },

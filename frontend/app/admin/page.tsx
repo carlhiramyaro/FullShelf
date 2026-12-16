@@ -2,12 +2,17 @@ import { auth } from "@clerk/nextjs/server";
 import { API_BASE_URL } from "@/lib/api";
 import CreateShopForm from "./CreateShopForm";
 import RelinkOwnerForm from "./RelinkOwnerForm";
+import ShopStatusForm, { ShopStatus } from "./ShopStatusForm";
+import PaidThroughForm from "./PaidThroughForm";
 
 type ShopSummary = {
   id: number;
   name: string;
   createdAt: string;
   activeStaff: number;
+  status: ShopStatus;
+  statusChangedAt: string | null;
+  paidThrough: string | null;
   owner: { name: string; email: string; phoneNumber: string | null; status: "active" | "pending" } | null;
 };
 
@@ -24,8 +29,17 @@ async function fetchShops(): Promise<ShopSummary[]> {
   return res.json();
 }
 
+const STATUS_LABEL: Record<ShopStatus, string> = {
+  ACTIVE: "✓ Active",
+  REMINDER: "⚠ Reminder",
+  OWNER_LOCKED: "⛔ Owner locked",
+  FULL_LOCKED: "⛔ Fully locked",
+};
+
 export default async function AdminPage() {
   const shops = await fetchShops();
+  // UTC date, as everywhere in the app. Overdue is a label only: nothing acts on it.
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -59,7 +73,28 @@ export default async function AdminPage() {
                 <span className="text-alert-text">⚠ No owner</span>
               )}
             </p>
+            <p className="mb-1 text-sm text-ink/80">
+              <span className={shop.status === "ACTIVE" ? "text-primary" : "text-alert-text"}>
+                {STATUS_LABEL[shop.status]}
+              </span>
+              {" · "}
+              {shop.paidThrough ? (
+                <>
+                  Paid through {shop.paidThrough}
+                  {shop.paidThrough < today && shop.status === "ACTIVE" && (
+                    <span className="text-alert-text"> · ⚠ Overdue (consider a reminder)</span>
+                  )}
+                  {shop.paidThrough < today && shop.status !== "ACTIVE" && (
+                    <span className="text-alert-text"> · ⚠ Overdue</span>
+                  )}
+                </>
+              ) : (
+                "No paid-through date"
+              )}
+            </p>
             <RelinkOwnerForm shopId={shop.id} hasActiveOwner={shop.owner?.status === "active"} />
+            <ShopStatusForm shopId={shop.id} current={shop.status} />
+            <PaidThroughForm shopId={shop.id} paidThrough={shop.paidThrough} />
           </li>
         ))}
       </ul>

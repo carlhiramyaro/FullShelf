@@ -61,6 +61,13 @@ public class StaffAccessFilter extends OncePerRequestFilter {
         }
 
         try {
+            // FULL_LOCKED stops the till too. OWNER_LOCKED deliberately does not:
+            // sales keep being keyed so the ledger stays right.
+            if (currentShop.get().getStatus().blocksTill()) {
+                SecurityContextHolder.clearContext();
+                ShopLockedResponse.write(response);
+                return;
+            }
             chain.doFilter(request, response);
         } finally {
             currentShop.clear();

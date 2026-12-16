@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "@/lib/api";
 import ReceiptView, { ReceiptData } from "./ReceiptView";
+import { isShopLocked } from "./salesApi";
 
 const STAFF_SESSION_KEY = "fullshelf_staff_session";
 
@@ -36,7 +37,7 @@ export default function TodaysSalesScreen({
 
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/staff/sales/today`, { headers: sessionHeaders() }).then(async (res) => {
-      if (res.status === 401) {
+      if (res.status === 401 || (await isShopLocked(res))) {
         onSwitchUser();
         return;
       }
@@ -47,7 +48,7 @@ export default function TodaysSalesScreen({
 
   async function openReceipt(receiptNumber: number) {
     const res = await fetch(`${API_BASE_URL}/api/staff/sales/${receiptNumber}`, { headers: sessionHeaders() });
-    if (res.status === 401) {
+    if (res.status === 401 || (await isShopLocked(res))) {
       onSwitchUser();
       return;
     }

@@ -29,6 +29,10 @@ public class CurrentShop {
         return shop;
     }
 
+    public boolean isSet() {
+        return CURRENT.get() != null;
+    }
+
     public void set(Shop shop) {
         CURRENT.set(shop);
     }
