@@ -8,7 +8,7 @@ import SalesScreen from "./SalesScreen";
 import { isShopLocked } from "./salesApi";
 
 const STAFF_SESSION_KEY = "fullshelf_staff_session";
-const IDLE_LOCK_MS = 2 * 60 * 1000;
+const IDLE_LOCK_MS = 10 * 60 * 1000;
 
 type RosterEntry = { id: number; name: string };
 
